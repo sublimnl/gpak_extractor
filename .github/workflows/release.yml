@@ -1,0 +1,65 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: make
+
+      - name: Package
+        run: |
+          cd build/linux
+          tar czf ../../gpak-extract-linux-x86_64.tar.gz gpak-extract
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: gpak-extract-linux-x86_64.tar.gz
+
+  build-windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MinGW
+        run: sudo apt-get update && sudo apt-get install -y g++-mingw-w64-x86-64
+
+      - name: Build
+        run: make TARGET=windows
+
+      - name: Package
+        run: |
+          cd build/windows
+          zip ../../gpak-extract-windows-x86_64.zip gpak-extract.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: gpak-extract-windows-x86_64.zip
+
+  release:
+    needs: [build-linux, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            gpak-extract-linux-x86_64.tar.gz
+            gpak-extract-windows-x86_64.zip

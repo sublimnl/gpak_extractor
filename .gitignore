@@ -1,0 +1,12 @@
+build/
+Output/
+*.o
+*.a
+*.exe
+
+# editors
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
